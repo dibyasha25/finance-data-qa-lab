@@ -8,3 +8,5 @@ profiles.yml
 .env
 .venv/
 __pycache__/
+.claude/
+CLAUDE.md
