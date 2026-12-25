@@ -1,0 +1,14 @@
+finance_qa_lab:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <orgname-accountname>
+      user: <your_user>
+      role: TRANSFORMER
+      private_key_path: "<path/to/rsa_key.p8>"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_KEY_PASSPHRASE') }}"
+      warehouse: FIN_QA_WH
+      database: FIN_QA
+      schema: DEV
+      threads: 4

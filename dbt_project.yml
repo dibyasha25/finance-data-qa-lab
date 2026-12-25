@@ -1,0 +1,22 @@
+name: finance_qa_lab
+version: "0.1.0"
+config-version: 2
+profile: finance_qa_lab
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+vars:
+  fiscal_year_start_month: 5   # fiscal year runs May–April; FY2024 = May 2023 to Apr 2024
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  finance_qa_lab:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
