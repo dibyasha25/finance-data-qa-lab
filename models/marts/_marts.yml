@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per day, 2021-01-01 to 2024-12-31. Fiscal year runs May–April.
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+      - name: fiscal_quarter
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+
+  - name: dim_customer
+    description: One row per customer.
+    columns:
+      - name: customer_key
+        tests: [unique, not_null]
+
+  - name: dim_product
+    description: One row per product.
+    columns:
+      - name: product_key
+        tests: [unique, not_null]
+
+  - name: dim_store
+    description: One row per store; store_key 999999 is the online channel.
+    columns:
+      - name: store_key
+        tests: [unique, not_null]
+      - name: channel
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Online', 'Physical']
+
+  - name: fct_order_lines
+    description: >
+      Grain: one row per order line. booking_date = order date (bookings),
+      revenue_recognition_date = delivery date (recognised revenue). Amounts in USD.
+    columns:
+      - name: order_line_id
+        tests: [unique, not_null]
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_key}
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_product'), field: product_key}
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_store'), field: store_key}
+      - name: booking_date
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+      - name: revenue_recognition_date
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+      - name: billing_currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'CAD', 'EUR', 'GBP', 'USD']
+      - name: usd_to_currency_rate
+        description: A NULL here would mean the fx join missed a day or currency.
+        tests: [not_null]
