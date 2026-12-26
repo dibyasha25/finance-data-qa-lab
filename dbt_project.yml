@@ -8,6 +8,7 @@ test-paths: ["tests"]
 
 vars:
   fiscal_year_start_month: 5   # fiscal year runs May–April; FY2024 = May 2023 to Apr 2024
+  inject_faults: false          # true = mix planted bad rows into staging
 
 flags:
   send_anonymous_usage_stats: false
@@ -20,3 +21,8 @@ models:
     marts:
       +materialized: table
       +schema: marts
+
+seeds:
+  finance_qa_lab:
+    faults:
+      +schema: faults
