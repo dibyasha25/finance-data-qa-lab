@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: contoso
+    description: Contoso V2 small snapshot, loaded by scripts/load_snowflake.sql. All money columns are USD.
+    database: FIN_QA
+    schema: RAW
+    tables:
+      - name: orders
+        description: One row per order. currency_code is the billing currency, not the currency of the amounts.
+      - name: orderrows
+        description: One row per order line. Prices are USD per unit.
+      - name: customer
+        description: One row per customer.
+      - name: product
+        description: Product catalogue with category and subcategory.
+      - name: store
+        description: 73 physical stores plus store_key 999999, the online channel.
+      - name: fx
+        description: Daily rates for every pair of AUD, CAD, EUR, GBP, USD. Filter from_currency = 'USD' before joining.
+      - name: calendar
+        description: One row per day, 2021-01-01 to 2024-12-31.

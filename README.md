@@ -27,10 +27,24 @@ mapped to finance terms:
 What the raw tables look like: [docs/data_preview.md](docs/data_preview.md)
 
 ## Progress
-- [ ] Phase 1: data model (Snowflake load, dbt star schema, tests)
+- [x] **Phase 1: data model** (v0.1-phase1)
+  - Snowflake: warehouse, stage, file format and 7 raw tables loaded with `COPY INTO` + `INFER_SCHEMA`
+  - Security: dedicated dbt service user with key-pair auth and a least-privilege role
+  - dbt: 7 staging views, a fiscal date dimension (May–April), a star schema
+    (`fct_order_lines` + customer, product, store and date dimensions) and a quarterly
+    bookings / recognised revenue / backlog summary
+  - Quality: 27 dbt tests (unique, not_null, relationships, accepted_values, row-count
+    reconciliation), all passing; totals reconcile to source to the cent
 - [ ] Phase 2: data quality checks with planted defects
 - [ ] Phase 3: finance metrics (YoY, running totals, rankings)
 - [ ] Phase 4: AI assistant + golden-question evaluation
+
+## Project structure
+- `scripts/load_snowflake.sql`: Snowflake setup and load
+- `models/staging/`: one cleaned view per raw table
+- `models/marts/`: star schema and finance summary, with tests in `_marts.yml`
+- `docs/finance_mapping.md`: finance terms, data traps, reference totals
+- `docs/learning_notes.md`: concepts used in each step
 
 ## Topics
 dbt · snowflake · analytics-engineering · data-quality · financial-data · llm-evaluation · sql · star-schema
