@@ -82,3 +82,14 @@ models:
     columns:
       - name: fiscal_quarter_label
         tests: [unique, not_null]
+
+  - name: fct_returns
+    description: "Grain: one row per return. Planted returns on real order lines; value in USD."
+    columns:
+      - name: return_id
+        tests: [unique, not_null]
+      - name: order_line_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('fct_order_lines'), field: order_line_id}

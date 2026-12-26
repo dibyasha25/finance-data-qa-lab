@@ -1,0 +1,9 @@
+return_id,order_key,line_number,return_date,quantity_returned,reason
+R001,287002,0,2022-11-18,1,damaged
+R002,299901,1,2023-03-30,1,wrong item
+R003,249202,1,2021-11-08,2,not as described
+R004,275905,5,2022-07-28,1,damaged
+R005,289001,1,2022-12-09,2,changed mind
+R006,287003,0,2022-11-21,1,defective
+R007,286404,2,2022-11-15,1,changed mind
+R008,333401,3,2024-02-26,1,defective
