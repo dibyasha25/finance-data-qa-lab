@@ -5,7 +5,22 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass).
 
 | Fault | Quality | Planted defect | Caught by | Result with faults |
 | --- | --- | --- | --- | --- |
-| F1 | Accuracy | Net price above list price | assert_net_not_above_gross | FAIL (expected) |
-| F2 | Completeness | Duplicate order line | unique_fct_order_lines_order_line_id | FAIL ✓ |
-| F3 | Completeness | Order for an unknown customer | relationships: customer_key → dim_customer | FAIL ✓ |
-| F4 | Consistency | Price in cents, not dollars | (Step 3) | not caught yet |
+| F1 | Accuracy | Net price above list price | assert_net_not_above_gross, assert_quantity_and_discount_in_range | FAIL (expected) |
+| F2 | Completeness | Duplicate order line | unique_fct_order_lines_order_line_id | FAIL (expected) |
+| F3 | Completeness | Order for an unknown customer | relationships: customer_key → dim_customer | FAIL (expected) |
+| F4 | Consistency | Price in cents, not dollars | assert_price_in_dollars | FAIL (expected) |
+| F5 | Completeness | Order with no lines | assert_every_order_has_lines | FAIL (expected) |
+| all | Verifiability | Extra rows not in source | assert_fct_row_count_matches_source | FAIL (expected) |
+
+## How to run the fault check
+`dbt build` skips everything downstream of a failing test. assert_every_order_has_lines
+tests staging, so with faults on it would stop the marts from building. That is the right
+behaviour in production, because bad staging data never reaches the marts. For the fault
+report, build and test separately so every check runs:
+
+```
+dbt seed
+dbt run --vars "{inject_faults: true}"
+dbt test --vars "{inject_faults: true}"   # expect PASS=30, ERROR=7
+dbt build                                 # back to clean, expect PASS=55
+```
