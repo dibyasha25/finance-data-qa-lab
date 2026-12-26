@@ -56,4 +56,4 @@ Verified on Snowflake against the source files.
 - Net amount: USD 7,305,939.03
 - Gross margin: USD 4,097,725.11
 - Fiscal quarters covered: 12 (FY2022 Q1 to FY2024 Q4)
-- Backlog check: FY2022 Q2 backlog 673 + Q3 bookings 711,062 − Q3 revenue 702,836 ≈ Q3 backlog 8,898
+- Backlog check: FY2022 Q2 backlog 673 + Q3 bookings 711,062 − Q3 revenue 702,836 = 8,899, which matches the Q3 backlog of 8,898 after rounding each figure
