@@ -76,3 +76,9 @@ models:
       - name: usd_to_currency_rate
         description: A NULL here would mean the fx join missed a day or currency.
         tests: [not_null]
+
+  - name: fin_quarterly_summary
+    description: Bookings, recognised revenue and backlog per fiscal quarter, in USD.
+    columns:
+      - name: fiscal_quarter_label
+        tests: [unique, not_null]
