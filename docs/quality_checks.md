@@ -12,6 +12,13 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass).
 | F5 | Completeness | Order with no lines | assert_every_order_has_lines | FAIL (expected) |
 | all | Verifiability | Extra rows not in source | assert_fct_row_count_matches_source | FAIL (expected) |
 
+## Real-data checks (no planted fault)
+
+| Quality | Check | Result on clean data |
+| --- | --- | --- |
+| Comparability | assert_partial_periods_expected: only FY2022 Q1 and FY2024 Q4 are partial | PASS |
+| Timeliness | assert_data_is_fresh (warn) and dbt source freshness on orders | WARN from assert_data_is_fresh; ERROR STALE from dbt source freshness (expected: data ends 2024-04-20, past the 30-day error limit) |
+
 ## How to run the fault check
 `dbt build` skips everything downstream of a failing test. assert_every_order_has_lines
 tests staging, so with faults on it would stop the marts from building. That is the right

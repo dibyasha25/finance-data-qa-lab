@@ -82,6 +82,12 @@ models:
     columns:
       - name: fiscal_quarter_label
         tests: [unique, not_null]
+      - name: days_in_quarter
+        description: Calendar days in the fiscal quarter.
+      - name: days_with_data
+        description: Days of the quarter that fall between the first and last booking date in the data.
+      - name: is_partial_period
+        description: True when days_with_data is less than days_in_quarter, so the quarter is not comparable with a full one.
 
   - name: fct_returns
     description: "Grain: one row per return. Planted returns on real order lines; value in USD."
@@ -93,3 +99,9 @@ models:
           - not_null
           - relationships:
               arguments: {to: ref('fct_order_lines'), field: order_line_id}
+
+  - name: data_freshness
+    description: "Timeliness: one row. Latest booking date, the as-of date it is compared with, and whether the data is more than 1 day stale."
+    columns:
+      - name: latest_booking_date
+        tests: [not_null]
