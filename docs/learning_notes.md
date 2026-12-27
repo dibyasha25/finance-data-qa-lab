@@ -169,3 +169,16 @@ Result: clean PASS=65, WARN=1; 36 months, 7,305,939.03 on both sides. Faults: 9 
 The recon pinpoints the planted money: 2021-05 +14,271.20 (F1 450 + F2 753.20 + F4 13,068) and 2023-06 +376.60 (F3).
 Learned: the recon must read RAW through source(), not staging, or it would compare the faults
 with themselves. The md5 can't be re-checked from dbt (DBT_USER has no stage access), so the seed is the recorded evidence.
+
+### Step 6: relevance
+
+| What it adds | Why |
+| --- | --- |
+| `config: meta:` with owner, decision and grain on all 9 marts in `_marts.yml` | A table nobody can tie to a decision has no reason to exist |
+| `scripts/check_relevance.py` (standard library only, reads `target/manifest.json` written by `dbt parse`) | Relevance is a property of the documentation, not of the data, so no data test can check it |
+| Fails on an empty description or a missing owner, decision or grain, and also when it finds no marts | A wrong manifest path can't pass silently |
+
+Result: clean PASS=65, WARN=1 (unchanged; meta adds no tests). check_relevance.py: 9 marts, 0 missing (exit 0). With the fct_returns decision removed: 1 missing (exit 1).
+Learned: a dbt test can only check rows, so a rule about how models are described needs a script over the manifest.
+In dbt 1.12 `meta` goes under `config:`, and the manifest exposes it in both `config.meta` and `meta`.
+On Windows the manifest stores paths with backslashes, so the script normalises them before matching `models/marts/`.

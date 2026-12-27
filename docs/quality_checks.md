@@ -1,7 +1,38 @@
 # Data quality checks
 
-Each check is proven by a planted defect. `dbt build` = clean data (all pass).
+Each check is proven by a planted defect. `dbt build` = clean data (all pass, plus one expected stale-data warning).
 `dbt build --vars "{inject_faults: true}"` = planted defects mixed in (expected failures below).
+
+## Final report: all 8 qualities
+
+| Quality | Checks | Clean data | With faults |
+| --- | --- | --- | --- |
+| Accuracy | assert_net_not_above_gross, assert_returned_qty_le_sold_qty | PASS | F1 caught |
+| Completeness | unique order_line_id, relationships to the dimensions, assert_every_order_has_lines, assert_all_returns_matched | PASS | F2, F3, F5 caught |
+| Consistency | assert_price_in_dollars, assert_quantity_and_discount_in_range, accepted_values (currency, channel, fiscal quarter) | PASS | F4 caught (F1 also trips the discount check) |
+| Comparability | assert_partial_periods_expected | PASS | PASS (not targeted) |
+| Timeliness | assert_data_is_fresh (warn), dbt source freshness on orders | WARN, ERROR STALE (expected) | same (not targeted) |
+| Verifiability | assert_fct_row_count_matches_source, assert_recon_matches_source | PASS | both catch the extra rows |
+| Reliability | assert_staging_matches_load_audit | PASS | caught: extra rows in staging |
+| Relevance | scripts/check_relevance.py | PASS (9 marts) | PASS (not targeted) |
+
+**Clean run** (`dbt build`): PASS=65, WARN=1. The warning is the stale-data check: the data ends
+2024-04-20, so it is expected. `dbt source freshness` reports ERROR STALE for the same reason.
+
+**Fault run** (`dbt run` then `dbt test` with `inject_faults: true`): PASS=34, WARN=1, ERROR=9.
+The 9 errors are exactly the expected ones:
+
+- F1: assert_net_not_above_gross, assert_quantity_and_discount_in_range
+- F2: unique_fct_order_lines_order_line_id
+- F3: relationships customer_key → dim_customer
+- F4: assert_price_in_dollars
+- F5: assert_every_order_has_lines
+- Extra rows (all faults): assert_fct_row_count_matches_source, assert_recon_matches_source, assert_staging_matches_load_audit
+
+Every planted fault is caught and no other test fails. `dbt build` counts models, seeds and tests,
+while `dbt test` counts tests only, so the two PASS numbers are not comparable.
+
+## Planted faults
 
 | Fault | Quality | Planted defect | Caught by | Result with faults |
 | --- | --- | --- | --- | --- |
