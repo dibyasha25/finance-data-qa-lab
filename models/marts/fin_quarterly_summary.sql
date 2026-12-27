@@ -4,6 +4,9 @@
 --   backlog_usd_at_quarter_end     ordered on or before quarter end, delivered after it
 --   returns_usd                    value of goods returned in the quarter (by return date)
 --   net_revenue_after_returns_usd  recognised revenue minus returns
+--   days_in_quarter                calendar days in the fiscal quarter
+--   days_with_data                 days of the quarter between the first and last booking date
+--   is_partial_period              days_with_data < days_in_quarter (not comparable with full quarters)
 with quarters as (
     select fiscal_year, fiscal_quarter, fiscal_quarter_label,
            min(date_day) as quarter_start, max(date_day) as quarter_end
@@ -45,12 +48,34 @@ returns_by_quarter as (
     join {{ ref('fct_returns') }} r
       on r.return_date between q.quarter_start and q.quarter_end
     group by 1
+),
+
+-- data_range above runs to the last delivery date, so the booking range is separate.
+booking_range as (
+    select min(booking_date) as first_booking_date, max(booking_date) as last_booking_date
+    from lines
+),
+
+quarter_coverage as (
+    select
+        d.fiscal_quarter_label,
+        count(*)                                                    as days_in_quarter,
+        sum(case when d.date_day between br.first_booking_date and br.last_booking_date
+                 then 1 else 0 end)                                 as days_with_data
+    from {{ ref('dim_date') }} d
+    cross join booking_range br
+    group by 1
 )
 
 select
     b.*,
     coalesce(r.returns_usd, 0)                            as returns_usd,
-    b.recognised_revenue_usd - coalesce(r.returns_usd, 0) as net_revenue_after_returns_usd
+    b.recognised_revenue_usd - coalesce(r.returns_usd, 0) as net_revenue_after_returns_usd,
+    c.days_in_quarter,
+    c.days_with_data,
+    c.days_with_data < c.days_in_quarter                  as is_partial_period
 from base b
 left join returns_by_quarter r
   on b.fiscal_quarter_label = r.fiscal_quarter_label
+left join quarter_coverage c
+  on b.fiscal_quarter_label = c.fiscal_quarter_label
