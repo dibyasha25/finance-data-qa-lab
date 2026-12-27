@@ -1,0 +1,5 @@
+fault_id,targets_quality,order_key,line_number,product_key,quantity,list_price_usd,net_price_usd,unit_cost_usd
+F1,accuracy,233000,99,1483,1,376.6,450.0,173.18
+F2,completeness,233000,0,1483,2,376.6,376.6,173.18
+F3,completeness,9990001,0,1483,1,376.6,376.6,173.18
+F4,consistency,233100,98,499,1,14850,13068,7570.5
