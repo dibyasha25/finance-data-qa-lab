@@ -20,6 +20,7 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass).
 | Timeliness | assert_data_is_fresh (warn) and dbt source freshness on orders | WARN from assert_data_is_fresh; ERROR STALE from dbt source freshness (expected: data ends 2024-04-20, past the 30-day error limit) |
 | Verifiability | assert_recon_matches_source: monthly net in the mart equals RAW (36 months, diff 0) | PASS |
 | Reliability | assert_staging_matches_load_audit: RAW and staging counts equal the audited file loads | PASS |
+| Relevance | scripts/check_relevance.py: every mart has a description, owner, decision and grain | PASS (9 marts) |
 
 ## How to run the fault check
 `dbt build` skips everything downstream of a failing test. assert_every_order_has_lines
@@ -32,4 +33,5 @@ dbt seed
 dbt run --vars "{inject_faults: true}"
 dbt test --vars "{inject_faults: true}"   # expect PASS=34, WARN=1, ERROR=9
 dbt build                                 # back to clean, expect PASS=65, WARN=1
+dbt parse; python scripts/check_relevance.py   # expect: 9 marts, 0 missing
 ```
