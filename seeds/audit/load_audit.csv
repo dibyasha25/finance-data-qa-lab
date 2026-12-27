@@ -1,0 +1,8 @@
+table_name,file_name,file_bytes,md5,row_count,loaded_at
+calendar,calendar.parquet,21616,f8f360bcfe0978488951e7d496c17baa,1461,2026-12-24
+customer,customer.parquet,350832,6d7a59b2e684fe830f69ff0e57b88367,3165,2026-12-24
+fx,fx.parquet,149216,6ba5f9d49ddcac296af6b254660c429d,36525,2026-12-24
+orderrows,orderrows.parquet,112080,722c2050c253ae6e4eb634c31d65e56a,7794,2026-12-24
+orders,orders.parquet,49488,7f204003c1a8b54eda5c3acfffeee9c6,3242,2026-12-24
+product,product.parquet,63568,64b622672cc455a9f09ce7c8e95a825b,2517,2026-12-24
+store,store.parquet,5584,035f5e74affe376a4459fc4dfcc9be46,74,2026-12-24
