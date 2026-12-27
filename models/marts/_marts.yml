@@ -3,6 +3,11 @@ version: 2
 models:
   - name: dim_date
     description: One row per day, 2021-01-01 to 2024-12-31. Fiscal year runs May–April.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Fiscal-calendar reporting (May-April fiscal year)"
+        grain: "one row per calendar day"
     columns:
       - name: date_day
         tests: [unique, not_null]
@@ -15,18 +20,33 @@ models:
 
   - name: dim_customer
     description: One row per customer.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Customer counts and segmentation"
+        grain: "one row per customer"
     columns:
       - name: customer_key
         tests: [unique, not_null]
 
   - name: dim_product
     description: One row per product.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Product and category performance"
+        grain: "one row per product"
     columns:
       - name: product_key
         tests: [unique, not_null]
 
   - name: dim_store
     description: One row per store; store_key 999999 is the online channel.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Store, country and online-vs-physical comparisons"
+        grain: "one row per store"
     columns:
       - name: store_key
         tests: [unique, not_null]
@@ -40,6 +60,11 @@ models:
     description: >
       Grain: one row per order line. booking_date = order date (bookings),
       revenue_recognition_date = delivery date (recognised revenue). Amounts in USD.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Sales, discount and gross-margin analysis at line level"
+        grain: "one row per order line"
     columns:
       - name: order_line_id
         tests: [unique, not_null]
@@ -79,6 +104,11 @@ models:
 
   - name: fin_quarterly_summary
     description: Bookings, recognised revenue and backlog per fiscal quarter, in USD.
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Quarterly review of bookings, recognised revenue, returns and backlog"
+        grain: "one row per fiscal quarter"
     columns:
       - name: fiscal_quarter_label
         tests: [unique, not_null]
@@ -91,6 +121,11 @@ models:
 
   - name: fct_returns
     description: "Grain: one row per return. Planted returns on real order lines; value in USD."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "How much returns reduce net revenue"
+        grain: "one row per return"
     columns:
       - name: return_id
         tests: [unique, not_null]
@@ -102,12 +137,22 @@ models:
 
   - name: data_freshness
     description: "Timeliness: one row. Latest booking date, the as-of date it is compared with, and whether the data is more than 1 day stale."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Whether the data is current enough to report on"
+        grain: "one row"
     columns:
       - name: latest_booking_date
         tests: [not_null]
 
   - name: recon_monthly_net
     description: "Verifiability: monthly net sales recomputed from RAW (orders x order lines) next to the mart, with the difference. Grain: one row per month."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Sign-off that reported net sales match the source"
+        grain: "one row per month"
     columns:
       - name: month
         tests: [not_null, unique]
