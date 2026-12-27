@@ -5,6 +5,8 @@ sources:
     description: Contoso V2 small snapshot, loaded by scripts/load_snowflake.sql. All money columns are USD.
     database: FIN_QA
     schema: RAW
+    config:
+      meta: {source_system: "Contoso V2 (SQLBI Contoso Data Generator V2); parquet files from github.com/hadley/contoso", loaded_by: "scripts/load_snowflake.sql", trusted: true}
     tables:
       - name: orders
         description: One row per order. currency_code is the billing currency, not the currency of the amounts.

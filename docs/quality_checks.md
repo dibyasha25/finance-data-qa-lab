@@ -10,7 +10,7 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass).
 | F3 | Completeness | Order for an unknown customer | relationships: customer_key → dim_customer | FAIL (expected) |
 | F4 | Consistency | Price in cents, not dollars | assert_price_in_dollars | FAIL (expected) |
 | F5 | Completeness | Order with no lines | assert_every_order_has_lines | FAIL (expected) |
-| all | Verifiability | Extra rows not in source | assert_fct_row_count_matches_source | FAIL (expected) |
+| all | Verifiability | Extra rows not in source | assert_fct_row_count_matches_source, assert_recon_matches_source, assert_staging_matches_load_audit | FAIL (expected) |
 
 ## Real-data checks (no planted fault)
 
@@ -18,6 +18,8 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass).
 | --- | --- | --- |
 | Comparability | assert_partial_periods_expected: only FY2022 Q1 and FY2024 Q4 are partial | PASS |
 | Timeliness | assert_data_is_fresh (warn) and dbt source freshness on orders | WARN from assert_data_is_fresh; ERROR STALE from dbt source freshness (expected: data ends 2024-04-20, past the 30-day error limit) |
+| Verifiability | assert_recon_matches_source: monthly net in the mart equals RAW (36 months, diff 0) | PASS |
+| Reliability | assert_staging_matches_load_audit: RAW and staging counts equal the audited file loads | PASS |
 
 ## How to run the fault check
 `dbt build` skips everything downstream of a failing test. assert_every_order_has_lines
@@ -28,6 +30,6 @@ report, build and test separately so every check runs:
 ```
 dbt seed
 dbt run --vars "{inject_faults: true}"
-dbt test --vars "{inject_faults: true}"   # expect PASS=30, ERROR=7
-dbt build                                 # back to clean, expect PASS=55
+dbt test --vars "{inject_faults: true}"   # expect PASS=34, WARN=1, ERROR=9
+dbt build                                 # back to clean, expect PASS=65, WARN=1
 ```

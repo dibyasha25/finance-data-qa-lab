@@ -100,3 +100,72 @@ Check: `dbt build` → PASS=37 (12 models, 25 tests), 0 errors.
 - **Finance docs:** `docs/finance_mapping.md` holds every term with its column, the data traps, and the reference totals. The AI assistant will use it in Phase 4.
 
 Check: `dbt build` → PASS=40 (13 models, 27 tests); 12 fiscal quarters, FY2022 Q1 to FY2024 Q4.
+
+## Phase 2: data quality checks
+
+Idea: each of the 8 qualities of financial data gets an automated dbt check, and each check is
+proven by a defect planted on purpose. The dbt var `inject_faults` (default false) mixes known-bad
+rows from `seeds/faults/` into staging. Clean data must pass; with faults on, exactly the expected tests must fail.
+
+### Step 1: fault-injection switch
+
+| What it adds | Why |
+| --- | --- |
+| `inject_faults` var in dbt_project.yml | One switch turns the planted defects on or off |
+| `seeds/faults/fault_orders.csv`, `fault_order_lines.csv` (schema DEV_FAULTS) | Bad rows, each labelled with a fault_id and the quality it targets |
+| `{% if var('inject_faults') %} union all ...` in stg_orders and stg_order_lines | The bad rows enter at staging, like real bad data would |
+
+Result: clean PASS=42. Faults: 3 errors (unique, relationships to customer, row count). Proof that existing tests already catch F2 and F3.
+Learned: a test that never fails proves nothing; planting a defect is how you prove the test works.
+
+### Step 2: accuracy (returns)
+
+| What it adds | Why |
+| --- | --- |
+| `seeds/returns.csv` (8 returns), stg_returns, fct_returns | The source has no returns, so revenue would be overstated if returns existed |
+| returns_usd and net_revenue_after_returns_usd in fin_quarterly_summary | Net revenue must be net of returns |
+| assert_net_not_above_gross | Catches F1 (net price above list price) |
+| assert_returned_qty_le_sold_qty, assert_all_returns_matched | You can't return more than you sold, and no return may silently drop out of an inner join |
+
+Result: clean PASS=52, total returns 1,987.22. Faults: 4 errors.
+Learned: an inner join can drop rows without any error, so add a test that every row survived.
+
+### Step 3: completeness + consistency
+
+| What it adds | Why |
+| --- | --- |
+| assert_price_in_dollars (list price 0.5x-2x catalogue price) | Catches F4, a price in cents instead of dollars |
+| assert_quantity_and_discount_in_range (qty 1-100, discount 0-50%) | Valid-value check; also catches F1 (negative discount) |
+| assert_every_order_has_lines | Catches F5, an order with no lines, which never reaches the fact table |
+
+Result: clean PASS=55. Faults: 7 errors.
+Learned: `dbt build` skips everything downstream of a failing test. A test on staging therefore
+stops the marts from building, which is right in production. For the fault report, run `dbt run`
+then `dbt test` so every check runs.
+
+### Step 4: comparability + timeliness
+
+| What it adds | Why |
+| --- | --- |
+| days_in_quarter, days_with_data, is_partial_period in fin_quarterly_summary | A 75-day quarter can't be compared with a 92-day one |
+| assert_partial_periods_expected | Only FY2022 Q1 (75 of 92 days) and FY2024 Q4 (80 of 90) may be partial |
+| Source freshness on orders (warn 1 day, error 30 days) | Flags data that stopped arriving |
+| data_freshness model + assert_data_is_fresh (warn) and the as_of_date var | Shows how stale the data is compared with a chosen date |
+
+Result: clean PASS=58, WARN=1. Source freshness: ERROR STALE (data ends 2024-04-20). With as_of_date 2024-04-21 the freshness check passes. Faults: 7 errors, 1 warning.
+Learned: severity matters. Stale data is a warning for the report but an error for the load
+alarm. The as_of_date var proves the check reacts to the date, not just to old data.
+
+### Step 5: verifiability + reliability
+
+| What it adds | Why |
+| --- | --- |
+| recon_monthly_net (RAW vs fct_order_lines by month) + assert_recon_matches_source | Every reported dollar traces back to the source |
+| `seeds/audit/known_gaps.csv` (empty) | Any accepted difference must be written down with a reason |
+| `seeds/audit/load_audit.csv` (file, bytes, md5, rows from LIST @CONTOSO_STAGE) + assert_staging_matches_load_audit | What's in Snowflake matches the files that were loaded |
+| meta on the contoso source (system, loader, trusted) | The data's origin is recorded in the dbt docs |
+
+Result: clean PASS=65, WARN=1; 36 months, 7,305,939.03 on both sides. Faults: 9 errors, 1 warning.
+The recon pinpoints the planted money: 2021-05 +14,271.20 (F1 450 + F2 753.20 + F4 13,068) and 2023-06 +376.60 (F3).
+Learned: the recon must read RAW through source(), not staging, or it would compare the faults
+with themselves. The md5 can't be re-checked from dbt (DBT_USER has no stage access), so the seed is the recorded evidence.

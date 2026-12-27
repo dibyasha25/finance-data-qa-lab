@@ -40,17 +40,18 @@ dbt check. Each check is proven by a defect planted on purpose: the dbt var
 | F4 | Consistency | Price in cents, not dollars |
 | F5 | Completeness | Order with no lines |
 
-Current result: the clean build passes every test (PASS=55). With faults on, exactly
-7 tests fail and every planted fault is caught. Full table and test names are in
+Current result: the clean build passes every test (PASS=65, plus 1 expected
+warning that the data is stale). With faults on, exactly 9 tests fail and every
+planted fault is caught. Full table and test names are in
 [docs/quality_checks.md](docs/quality_checks.md).
 
 How to run:
 
 ```
 dbt seed
-dbt build                                  # clean: all tests pass
+dbt build                                  # clean: PASS=65, WARN=1 (stale-data warning)
 dbt run --vars "{inject_faults: true}"
-dbt test --vars "{inject_faults: true}"    # faults: expected failures only
+dbt test --vars "{inject_faults: true}"    # faults: PASS=34, WARN=1, ERROR=9 (all expected)
 dbt build                                  # back to clean tables
 ```
 
@@ -67,8 +68,8 @@ the marts: correct in production, but the fault report needs every test to run.
   - Quality: 27 dbt tests (unique, not_null, relationships, accepted_values, row-count
     reconciliation), all passing; totals reconcile to source to the cent
 - [ ] **Phase 2: data quality checks** (in progress)
-  - Done: Step 1 fault-injection switch, Step 2 accuracy (returns), Step 3 completeness + consistency
-  - Next: comparability + timeliness, verifiability + reliability, relevance, quality report
+  - Done: Steps 1-5 (fault switch, accuracy, completeness + consistency, comparability + timeliness, verifiability + reliability)
+  - Next: relevance, quality report
 - [ ] Phase 3: finance metrics (YoY, running totals, rankings) + SEC revenue track (not started)
 - [ ] Phase 4: AI assistant + golden-question evaluation (not started)
 - [ ] Phase 5: ARR / churn metrics, CI (not started)

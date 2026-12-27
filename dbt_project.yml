@@ -27,3 +27,9 @@ seeds:
   finance_qa_lab:
     faults:
       +schema: faults
+    audit:
+      known_gaps:
+        +column_types:
+          month: date
+          expected_diff_usd: number(18,2)
+          reason: varchar

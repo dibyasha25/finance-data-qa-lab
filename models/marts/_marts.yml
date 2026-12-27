@@ -105,3 +105,9 @@ models:
     columns:
       - name: latest_booking_date
         tests: [not_null]
+
+  - name: recon_monthly_net
+    description: "Verifiability: monthly net sales recomputed from RAW (orders x order lines) next to the mart, with the difference. Grain: one row per month."
+    columns:
+      - name: month
+        tests: [not_null, unique]
