@@ -47,6 +47,45 @@ becomes a data quality check or a golden question in later phases.
 6. **The data is synthetic** (SQLBI Contoso Data Generator V2). Seasonality, margins and
    trends come from the generator, so they say nothing about a real business.
 
+## Phase 3 metric rules
+
+How each Phase 3 metric is calculated, so a number can be explained or checked.
+
+### Growth (`fin_quarterly_growth`)
+
+- **QoQ** compares a quarter with the previous quarter (`LAG` 1). **YoY** compares it with the
+  same quarter last year (`LAG` 4).
+- Growth is NULL when either of the two quarters is partial. The partial quarters are FY2022 Q1
+  and FY2024 Q4, so the 12 quarters give 9 QoQ and 6 YoY values.
+
+### Monthly revenue (`fin_monthly_revenue`)
+
+- Revenue counts on the delivery date and returns on the return date, the same rules as
+  `fin_quarterly_summary`, so the months add up to the quarters.
+- The fiscal-year-to-date (FYTD) running total restarts each May.
+- The 3-month moving average is NULL until three months exist and whenever any month in its
+  window is partial. The partial months are May 2021 and April 2024.
+
+### Store rankings (`fin_store_rankings`)
+
+- Physical stores are ranked with `RANK()` within fiscal year and country, and overall within the
+  fiscal year. Stores with equal revenue share a rank.
+- The online store (`store_key` 999999) is a channel, not a shop, so it is not ranked: its rank
+  columns are NULL.
+
+### SEC revenue (`sec_revenue_quarterly`, Salesforce, CIK 1108524)
+
+- Salesforce's fiscal year ends 31 January and is named for the year it ends in:
+  FY2025 = February 2024 to January 2025. This is a different calendar from the May-April fiscal
+  year used for the Contoso data, so FY and quarter labels from the two sources do not line up.
+- Only the revenue tag `RevenueFromContractWithCustomerExcludingAssessedTax` (ASC 606) is used.
+- When a period appears in more than one filing, the latest filing wins.
+- Fiscal year and quarter come from the period end date. The SEC `fy` and `fp` fields describe
+  the filing, not the period.
+- Q4 = the 10-K annual total minus Q1 to Q3 when no Q4 figure is filed.
+- Units are full US dollars.
+- FY2027 is incomplete: only Q1 to Q3 are filed, so it has no Q4 and no annual total.
+
 ## Reference totals
 
 Verified on Snowflake against the source files.
