@@ -1,0 +1,26 @@
+version: 2
+
+seeds:
+  - name: salesforce_revenue_facts
+    description: "Salesforce revenue facts (us-gaap RevenueFromContractWithCustomerExcludingAssessedTax) from the SEC companyfacts API, CIK 1108524, exported by scripts/fetch_sec_revenue.py. One row per fact per filing, so the same period appears again in later filings that repeat it. Forms 10-Q, 10-K, 10-Q/A and 10-K/A only. Re-export the file after Salesforce files a new 10-Q or 10-K."
+    columns:
+      - name: concept
+        description: us-gaap concept name.
+      - name: period_start
+        description: First day of the period the value covers.
+      - name: period_end
+        description: Last day of the period the value covers.
+      - name: value_usd
+        description: Reported value in full US dollars.
+      - name: fy
+        description: SEC fiscal year of the filing, not of the period.
+      - name: fp
+        description: SEC fiscal period of the filing (Q1, Q2, Q3 or FY), not of the period.
+      - name: form
+        description: SEC form type of the filing.
+      - name: filed
+        description: Date the filing was submitted.
+      - name: accn
+        description: SEC accession number of the filing.
+      - name: frame
+        description: SEC calendar frame label such as CY2023Q1. Empty for facts the SEC did not assign to a frame.

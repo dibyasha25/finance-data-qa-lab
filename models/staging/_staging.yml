@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: stg_sec_revenue
+    description: "Salesforce revenue as filed with the SEC, one row per reported period (quarter, year or year-to-date). When a period was reported in more than one filing, the latest filing wins. Fiscal year ends 31 January and is named for the year it ends in, so fiscal year and quarter are derived from period_end, not from the SEC fy and fp fields."
+    columns:
+      - name: period_start
+        description: First day of the reported period.
+      - name: period_end
+        description: Last day of the reported period.
+      - name: duration_days
+        description: Length of the period in days, counting both the first and the last day.
+      - name: period_type
+        description: "quarter (80 to 100 days), year (360 to 370 days) or year_to_date (anything else, such as the 6 and 9 month figures in a 10-Q)."
+      - name: fiscal_year
+        description: Fiscal year the period ends in (FY2025 = February 2024 to January 2025).
+      - name: fiscal_quarter
+        description: Fiscal quarter 1 to 4 from the month of period_end (April, July, October, January). Only meaningful for quarter and year periods.
+      - name: revenue_usd
+        description: Revenue for the period in full US dollars, from the latest filing that reported it.
+      - name: form
+        description: SEC form of that filing, for example 10-Q or 10-K.
+      - name: filed
+        description: Date that filing was submitted to the SEC.
+      - name: accn
+        description: SEC accession number of that filing.
+      - name: was_restated
+        description: True when different filings reported different values for this period.

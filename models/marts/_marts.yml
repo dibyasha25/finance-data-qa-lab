@@ -156,3 +156,135 @@ models:
     columns:
       - name: month
         tests: [not_null, unique]
+
+  - name: fin_quarterly_growth
+    description: "Quarter-on-quarter and year-on-year growth of net revenue after returns. Growth is NULL when this quarter or the comparison quarter is partial."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Growth trend for quarterly reviews, comparable quarters only"
+        grain: "one row per fiscal quarter"
+    columns:
+      - name: fiscal_quarter_label
+        description: Fiscal quarter, for example FY2023 Q2.
+        tests: [not_null, unique]
+      - name: net_revenue_usd
+        description: Net revenue after returns for the quarter (net_revenue_after_returns_usd in fin_quarterly_summary), in USD.
+        tests: [not_null]
+      - name: is_partial_period
+        description: True when the data covers only part of the quarter, so it is not comparable with a full one.
+      - name: prev_quarter_net_usd
+        description: Net revenue after returns of the previous quarter. NULL for the first quarter.
+      - name: same_quarter_last_year_net_usd
+        description: Net revenue after returns of the same quarter one year earlier (4 quarters back). NULL for the first four quarters.
+      - name: qoq_growth_pct
+        description: Quarter-on-quarter growth in percent, rounded to 2 decimals. NULL when this quarter or the previous quarter is partial.
+      - name: yoy_growth_pct
+        description: Year-on-year growth in percent, rounded to 2 decimals. NULL when this quarter or the quarter a year earlier is partial.
+
+  - name: fin_monthly_revenue
+    description: "Monthly net revenue after returns, with a fiscal-year-to-date running total and a 3-month moving average. Revenue is counted on the delivery date and returns on the return date, the same rules as fin_quarterly_summary."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Year-to-date tracking and monthly trend"
+        grain: "one row per month"
+    columns:
+      - name: month
+        description: First day of the calendar month.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year the month belongs to (May-April, named for the year it ends in).
+      - name: fiscal_quarter_label
+        description: Fiscal quarter the month belongs to, for example FY2023 Q2. Months add up to fin_quarterly_summary by this label.
+      - name: recognised_revenue_usd
+        description: Net value of order lines delivered in the month, in USD.
+      - name: returns_usd
+        description: Value of goods returned in the month, by return date, in USD. Zero when there were no returns.
+      - name: net_revenue_usd
+        description: Recognised revenue minus returns for the month, in USD.
+        tests: [not_null]
+      - name: is_partial_month
+        description: True when the month starts before the first booking date or ends after the last booking date in the data.
+      - name: fytd_net_revenue_usd
+        description: Running total of net_revenue_usd from the start of the fiscal year (May) up to and including this month, in USD.
+        tests: [not_null]
+      - name: moving_avg_3m_usd
+        description: Average net revenue of this month and the two before it, rounded to 2 decimals. NULL until 3 months exist, or when any of the 3 months is partial.
+
+  - name: fin_store_rankings
+    description: "Net revenue after returns per store per fiscal year, with each physical store ranked within its country and overall. The online store is a channel, not a shop, so its ranks are NULL. Revenue counts on the delivery date and returns on the return date, the same rules as fin_monthly_revenue."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Store performance reviews within country and overall"
+        grain: "one row per store per fiscal year"
+    columns:
+      - name: store_year_id
+        description: Fiscal year and store key joined with a dash, for example 2023-585.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year (May-April, named for the year it ends in).
+        tests: [not_null]
+      - name: store_key
+        description: Store key from dim_store. 999999 is the online channel.
+        tests: [not_null]
+      - name: country
+        description: Country of the store.
+      - name: channel
+        description: Physical for shops, Online for the online store.
+      - name: status
+        description: Trading status of the store, from dim_store.
+      - name: net_revenue_usd
+        description: Recognised revenue minus returns for the store in the fiscal year, in USD.
+        tests: [not_null]
+      - name: rank_in_country
+        description: Rank of the store by net revenue among the physical stores of its country in that fiscal year, 1 = highest. NULL for the online store.
+      - name: rank_overall
+        description: Rank of the store by net revenue among all physical stores in that fiscal year, 1 = highest. NULL for the online store.
+      - name: share_of_country_pct
+        description: Store net revenue as a percent of its country's net revenue in that fiscal year, rounded to 2 decimals.
+
+  - name: sec_revenue_quarterly
+    description: "Salesforce quarterly revenue as filed with the SEC. Each quarter is taken from the latest filing that reports it, normally a 10-Q (some early years come from the quarterly note in a 10-K). A Q4 that no filing reports on its own is derived as the 10-K annual total minus Q1 to Q3. Fiscal year ends 31 January and is named for the year it ends in. Full US dollars."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Benchmark against a real company's filed quarterly revenue"
+        grain: "one row per fiscal quarter"
+    columns:
+      - name: fiscal_quarter_label
+        description: Fiscal year and quarter, for example FY2025 Q1.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year the quarter ends in (FY2025 = February 2024 to January 2025).
+        tests: [not_null]
+      - name: fiscal_quarter
+        description: Fiscal quarter, 1 to 4.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: period_start
+        description: First day of the quarter.
+      - name: period_end
+        description: Last day of the quarter.
+      - name: revenue_usd
+        description: Revenue for the quarter in full US dollars.
+        tests: [not_null]
+      - name: is_derived
+        description: True when the quarter is calculated (annual total minus Q1 to Q3) instead of read from a filing.
+      - name: was_restated
+        description: True when different filings reported different values for the quarter. Always false for a derived quarter.
+      - name: form
+        description: "SEC form the value comes from (the latest filing that reported the quarter), or '10-K minus Q1-Q3' for a derived Q4."
+      - name: accn
+        description: SEC accession number of that filing (the 10-K for a derived Q4).
+      - name: filed
+        description: Date that filing was submitted to the SEC.
+      - name: annual_revenue_usd
+        description: Full-year revenue from the 10-K, repeated on each quarter of the year. NULL while the year has no 10-K yet.
+      - name: is_complete_fiscal_year
+        description: True when this fiscal year has all four quarters.

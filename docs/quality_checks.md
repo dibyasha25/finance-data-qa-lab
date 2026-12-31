@@ -14,12 +14,12 @@ Each check is proven by a planted defect. `dbt build` = clean data (all pass, pl
 | Timeliness | assert_data_is_fresh (warn), dbt source freshness on orders | WARN, ERROR STALE (expected) | same (not targeted) |
 | Verifiability | assert_fct_row_count_matches_source, assert_recon_matches_source | PASS | both catch the extra rows |
 | Reliability | assert_staging_matches_load_audit | PASS | caught: extra rows in staging |
-| Relevance | scripts/check_relevance.py | PASS (9 marts) | PASS (not targeted) |
+| Relevance | scripts/check_relevance.py | PASS (13 marts) | PASS (not targeted) |
 
-**Clean run** (`dbt build`): PASS=65, WARN=1. The warning is the stale-data check: the data ends
+**Clean run** (`dbt build`): PASS=96, WARN=1 (97 in total). The warning is the stale-data check: the data ends
 2024-04-20, so it is expected. `dbt source freshness` reports ERROR STALE for the same reason.
 
-**Fault run** (`dbt run` then `dbt test` with `inject_faults: true`): PASS=34, WARN=1, ERROR=9.
+**Fault run** (`dbt run` then `dbt test` with `inject_faults: true`): PASS=59, WARN=1, ERROR=9 (69 tests).
 The 9 errors are exactly the expected ones:
 
 - F1: assert_net_not_above_gross, assert_quantity_and_discount_in_range
@@ -51,7 +51,7 @@ while `dbt test` counts tests only, so the two PASS numbers are not comparable.
 | Timeliness | assert_data_is_fresh (warn) and dbt source freshness on orders | WARN from assert_data_is_fresh; ERROR STALE from dbt source freshness (expected: data ends 2024-04-20, past the 30-day error limit) |
 | Verifiability | assert_recon_matches_source: monthly net in the mart equals RAW (36 months, diff 0) | PASS |
 | Reliability | assert_staging_matches_load_audit: RAW and staging counts equal the audited file loads | PASS |
-| Relevance | scripts/check_relevance.py: every mart has a description, owner, decision and grain | PASS (9 marts) |
+| Relevance | scripts/check_relevance.py: every mart has a description, owner, decision and grain | PASS (13 marts) |
 
 ## How to run the fault check
 `dbt build` skips everything downstream of a failing test. assert_every_order_has_lines
@@ -62,7 +62,7 @@ report, build and test separately so every check runs:
 ```
 dbt seed
 dbt run --vars "{inject_faults: true}"
-dbt test --vars "{inject_faults: true}"   # expect PASS=34, WARN=1, ERROR=9
-dbt build                                 # back to clean, expect PASS=65, WARN=1
-dbt parse; python scripts/check_relevance.py   # expect: 9 marts, 0 missing
+dbt test --vars "{inject_faults: true}"   # expect PASS=59, WARN=1, ERROR=9
+dbt build                                 # back to clean, expect PASS=96, WARN=1
+dbt parse; python scripts/check_relevance.py   # expect: 13 marts, 0 missing
 ```

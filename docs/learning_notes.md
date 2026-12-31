@@ -182,3 +182,72 @@ Result: clean PASS=65, WARN=1 (unchanged; meta adds no tests). check_relevance.p
 Learned: a dbt test can only check rows, so a rule about how models are described needs a script over the manifest.
 In dbt 1.12 `meta` goes under `config:`, and the manifest exposes it in both `config.meta` and `meta`.
 On Windows the manifest stores paths with backslashes, so the script normalises them before matching `models/marts/`.
+
+## Phase 3: finance metrics and SEC revenue
+
+Idea: build the finance metrics with window functions on top of the checked data, then add a real
+company's filed revenue (Salesforce, from SEC filings) as a benchmark. Every metric follows the
+Phase 2 rules: a partial period never produces growth, and every total reconciles to another model.
+
+### Step 1: growth (QoQ and YoY)
+
+| What it adds | Why |
+| --- | --- |
+| `fin_quarterly_growth`: net revenue, QoQ and YoY growth per quarter | Growth is the first thing asked of a quarterly series |
+| `LAG(net_revenue, 1)` and `LAG(net_revenue, 4)` | The previous quarter and the same quarter last year, without a self-join |
+| The partial flag lagged the same way | A growth figure is only fair when both quarters are complete |
+| assert_growth_skips_partial_periods | No growth on a partial quarter, and exactly 9 QoQ and 6 YoY values |
+
+Result: 9 QoQ and 6 YoY values; YoY runs from +98.97% (FY2023 Q2) down to -39.16% (FY2024 Q2).
+Learned: `LAG(x, 4)` means "same quarter last year" only when no quarter is missing from the series.
+Lag the partial flag too, so the rule applies to the quarter being compared with, not only the current one.
+
+### Step 2: running totals
+
+| What it adds | Why |
+| --- | --- |
+| `fin_monthly_revenue`: recognised revenue, returns and net revenue per month | The months must add up to the quarters |
+| `SUM() OVER (PARTITION BY fiscal_year ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` | Fiscal-year-to-date total that restarts each May |
+| `AVG() OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`, NULL if the window is short or partial | A 3-month moving average that never mixes in a partial month |
+| Full outer join of revenue and returns by month | A month that has only returns is kept |
+| assert_fytd_matches_fiscal_year_total, assert_monthly_rolls_up_to_quarterly | The last FYTD equals the year's total, and the months equal `fin_quarterly_summary` |
+
+Result: 36 months and 32 moving-average values (NULL for May to July 2021 and April 2024). FYTD in April: FY2022 2,016,493.43 / FY2023 3,212,342.31 / FY2024 2,075,116.07.
+Learned: `PARTITION BY` restarts the running total. The window frame (`UNBOUNDED PRECEDING` vs `2 PRECEDING`)
+decides whether the result is a running total or a moving average. A full outer join keeps a month that has only returns.
+
+### Step 3: rankings
+
+| What it adds | Why |
+| --- | --- |
+| `fin_store_rankings`: net revenue per store per fiscal year with rank_in_country, rank_overall and share_of_country_pct | Store performance reviews within a country and overall |
+| `RANK() OVER (PARTITION BY fiscal_year, channel, country ORDER BY net_revenue DESC)`, physical stores only | The online store is a channel, not a shop, so it is not ranked against shops |
+| assert_store_rankings_add_up | Store totals per fiscal year equal the monthly totals |
+| assert_rankings_valid | Each country table starts at rank 1, never ranks past its store count, and the online store is never ranked |
+| `analyses/top3_stores_per_country.sql` with `QUALIFY` | Top 3 per country without a subquery |
+
+Result: the online store's share of net revenue is 44% / 55% / 62% in FY2022 / FY2023 / FY2024.
+Learned: `ROW_NUMBER` gives every row a different number even on a tie, `RANK` gives ties the same number and
+skips the next (1, 2, 2, 4), and `DENSE_RANK` does not skip (1, 2, 2, 3). Keep `channel` in the partition so the
+online store doesn't push the shops' ranks down. `WHERE` runs before window functions and `QUALIFY` after them.
+
+### Step 4: SEC revenue (Salesforce)
+
+| What it adds | Why |
+| --- | --- |
+| `scripts/fetch_sec_revenue.py` (standard library only, User-Agent from the `SEC_USER_AGENT` env var, JSON cached in git-ignored `_reference/`) | Real filed numbers to benchmark against, with no contact details or large download in the repo |
+| `seeds/sec/salesforce_revenue_facts.csv` (133 facts of one revenue tag) | The seed is the recorded evidence, so a dbt run never needs the network |
+| `stg_sec_revenue` | Latest filing per period; fiscal year and quarter from `period_end`; quarter, year or year-to-date by period length; restatement flag |
+| `sec_revenue_quarterly` | One row per fiscal quarter; Q4 = annual total minus Q1-Q3 where no Q4 is filed; FY2027 flagged incomplete |
+| assert_sec_quarters_plausible, assert_sec_quarters_contiguous | Quarters are about 3 months and positive, a derived Q4 is within 0.8x-1.5x of Q3, and there are no gaps or overlaps |
+
+Result: 39 quarters, FY2018 Q1 to FY2027 Q3; annual totals match the 10-Ks (FY2024 34.857B, FY2025 37.895B).
+Learned: four traps in SEC data.
+
+- `fy` and `fp` describe the filing, not the period: a 10-Q also shows last year's quarter, so fiscal year and quarter come from `period_end`.
+- Year-to-date periods: a 10-Q also reports 6 and 9 month totals, so the period length separates quarter, year and year-to-date.
+- Repeated filings: the same period appears in several filings, so keep the latest and flag when the values differ.
+- No Q4 in most 10-Ks: a 10-K reports the full year, so Q4 = annual minus Q1-Q3 (older 10-Ks carry a quarterly note, which is used first).
+
+Also the ASC 606 tag switch: the old `Revenues` tag ends in January 2017, so only
+`RevenueFromContractWithCustomerExcludingAssessedTax` is used, to keep one revenue definition across all quarters.
