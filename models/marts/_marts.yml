@@ -244,3 +244,47 @@ models:
         description: Rank of the store by net revenue among all physical stores in that fiscal year, 1 = highest. NULL for the online store.
       - name: share_of_country_pct
         description: Store net revenue as a percent of its country's net revenue in that fiscal year, rounded to 2 decimals.
+
+  - name: sec_revenue_quarterly
+    description: "Salesforce quarterly revenue as filed with the SEC. Each quarter is taken from the latest filing that reports it, normally a 10-Q (some early years come from the quarterly note in a 10-K). A Q4 that no filing reports on its own is derived as the 10-K annual total minus Q1 to Q3. Fiscal year ends 31 January and is named for the year it ends in. Full US dollars."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Benchmark against a real company's filed quarterly revenue"
+        grain: "one row per fiscal quarter"
+    columns:
+      - name: fiscal_quarter_label
+        description: Fiscal year and quarter, for example FY2025 Q1.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year the quarter ends in (FY2025 = February 2024 to January 2025).
+        tests: [not_null]
+      - name: fiscal_quarter
+        description: Fiscal quarter, 1 to 4.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: period_start
+        description: First day of the quarter.
+      - name: period_end
+        description: Last day of the quarter.
+      - name: revenue_usd
+        description: Revenue for the quarter in full US dollars.
+        tests: [not_null]
+      - name: is_derived
+        description: True when the quarter is calculated (annual total minus Q1 to Q3) instead of read from a filing.
+      - name: was_restated
+        description: True when different filings reported different values for the quarter. Always false for a derived quarter.
+      - name: form
+        description: "SEC form the value comes from (the latest filing that reported the quarter), or '10-K minus Q1-Q3' for a derived Q4."
+      - name: accn
+        description: SEC accession number of that filing (the 10-K for a derived Q4).
+      - name: filed
+        description: Date that filing was submitted to the SEC.
+      - name: annual_revenue_usd
+        description: Full-year revenue from the 10-K, repeated on each quarter of the year. NULL while the year has no 10-K yet.
+      - name: is_complete_fiscal_year
+        description: True when this fiscal year has all four quarters.

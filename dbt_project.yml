@@ -33,3 +33,16 @@ seeds:
           month: date
           expected_diff_usd: number(18,2)
           reason: varchar
+    sec:
+      salesforce_revenue_facts:
+        +column_types:
+          concept: varchar
+          period_start: date
+          period_end: date
+          value_usd: number(38,0)
+          fy: number(4,0)
+          fp: varchar
+          form: varchar
+          filed: date
+          accn: varchar
+          frame: varchar
