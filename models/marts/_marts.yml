@@ -181,3 +181,33 @@ models:
         description: Quarter-on-quarter growth in percent, rounded to 2 decimals. NULL when this quarter or the previous quarter is partial.
       - name: yoy_growth_pct
         description: Year-on-year growth in percent, rounded to 2 decimals. NULL when this quarter or the quarter a year earlier is partial.
+
+  - name: fin_monthly_revenue
+    description: "Monthly net revenue after returns, with a fiscal-year-to-date running total and a 3-month moving average. Revenue is counted on the delivery date and returns on the return date, the same rules as fin_quarterly_summary."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Year-to-date tracking and monthly trend"
+        grain: "one row per month"
+    columns:
+      - name: month
+        description: First day of the calendar month.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year the month belongs to (May-April, named for the year it ends in).
+      - name: fiscal_quarter_label
+        description: Fiscal quarter the month belongs to, for example FY2023 Q2. Months add up to fin_quarterly_summary by this label.
+      - name: recognised_revenue_usd
+        description: Net value of order lines delivered in the month, in USD.
+      - name: returns_usd
+        description: Value of goods returned in the month, by return date, in USD. Zero when there were no returns.
+      - name: net_revenue_usd
+        description: Recognised revenue minus returns for the month, in USD.
+        tests: [not_null]
+      - name: is_partial_month
+        description: True when the month starts before the first booking date or ends after the last booking date in the data.
+      - name: fytd_net_revenue_usd
+        description: Running total of net_revenue_usd from the start of the fiscal year (May) up to and including this month, in USD.
+        tests: [not_null]
+      - name: moving_avg_3m_usd
+        description: Average net revenue of this month and the two before it, rounded to 2 decimals. NULL until 3 months exist, or when any of the 3 months is partial.
