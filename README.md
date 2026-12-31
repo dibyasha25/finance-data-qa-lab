@@ -95,6 +95,7 @@ the marts: correct in production, but the fault report needs every test to run.
 - `docs/quality_checks.md`: final quality report, each planted fault and the test that catches it, how to run the fault check
 - `docs/finance_mapping.md`: finance terms, data traps, reference totals
 - `docs/learning_notes.md`: concepts used in each step
+- [`docs/local_setup.md`](docs/local_setup.md): per-terminal PowerShell setup (venv, profiles folder, key passphrase) and common connection errors
 
 ## Topics
 dbt · snowflake · analytics-engineering · data-quality · financial-data · llm-evaluation · sql · star-schema
