@@ -156,3 +156,28 @@ models:
     columns:
       - name: month
         tests: [not_null, unique]
+
+  - name: fin_quarterly_growth
+    description: "Quarter-on-quarter and year-on-year growth of net revenue after returns. Growth is NULL when this quarter or the comparison quarter is partial."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Growth trend for quarterly reviews, comparable quarters only"
+        grain: "one row per fiscal quarter"
+    columns:
+      - name: fiscal_quarter_label
+        description: Fiscal quarter, for example FY2023 Q2.
+        tests: [not_null, unique]
+      - name: net_revenue_usd
+        description: Net revenue after returns for the quarter (net_revenue_after_returns_usd in fin_quarterly_summary), in USD.
+        tests: [not_null]
+      - name: is_partial_period
+        description: True when the data covers only part of the quarter, so it is not comparable with a full one.
+      - name: prev_quarter_net_usd
+        description: Net revenue after returns of the previous quarter. NULL for the first quarter.
+      - name: same_quarter_last_year_net_usd
+        description: Net revenue after returns of the same quarter one year earlier (4 quarters back). NULL for the first four quarters.
+      - name: qoq_growth_pct
+        description: Quarter-on-quarter growth in percent, rounded to 2 decimals. NULL when this quarter or the previous quarter is partial.
+      - name: yoy_growth_pct
+        description: Year-on-year growth in percent, rounded to 2 decimals. NULL when this quarter or the quarter a year earlier is partial.
