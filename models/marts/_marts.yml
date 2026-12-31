@@ -211,3 +211,36 @@ models:
         tests: [not_null]
       - name: moving_avg_3m_usd
         description: Average net revenue of this month and the two before it, rounded to 2 decimals. NULL until 3 months exist, or when any of the 3 months is partial.
+
+  - name: fin_store_rankings
+    description: "Net revenue after returns per store per fiscal year, with each physical store ranked within its country and overall. The online store is a channel, not a shop, so its ranks are NULL. Revenue counts on the delivery date and returns on the return date, the same rules as fin_monthly_revenue."
+    config:
+      meta:
+        owner: "finance analytics"
+        decision: "Store performance reviews within country and overall"
+        grain: "one row per store per fiscal year"
+    columns:
+      - name: store_year_id
+        description: Fiscal year and store key joined with a dash, for example 2023-585.
+        tests: [not_null, unique]
+      - name: fiscal_year
+        description: Fiscal year (May-April, named for the year it ends in).
+        tests: [not_null]
+      - name: store_key
+        description: Store key from dim_store. 999999 is the online channel.
+        tests: [not_null]
+      - name: country
+        description: Country of the store.
+      - name: channel
+        description: Physical for shops, Online for the online store.
+      - name: status
+        description: Trading status of the store, from dim_store.
+      - name: net_revenue_usd
+        description: Recognised revenue minus returns for the store in the fiscal year, in USD.
+        tests: [not_null]
+      - name: rank_in_country
+        description: Rank of the store by net revenue among the physical stores of its country in that fiscal year, 1 = highest. NULL for the online store.
+      - name: rank_overall
+        description: Rank of the store by net revenue among all physical stores in that fiscal year, 1 = highest. NULL for the online store.
+      - name: share_of_country_pct
+        description: Store net revenue as a percent of its country's net revenue in that fiscal year, rounded to 2 decimals.
